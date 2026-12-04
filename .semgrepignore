@@ -1,0 +1,15 @@
+# Semgrep Ignore Rules
+
+# Dependency and build directories
+**/node_modules/
+**/dist/
+**/.terraform/
+
+# Package manager files (no static analysis needed)
+**/pnpm-lock.yaml
+
+# Scan report artifacts. Without these the scan reads its own previous report, and the scanned-file count depends on
+# whether one was lying around.
+gitleaks.json
+semgrep.json
+osv-scan.log

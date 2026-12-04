@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>galanov-and-co/gco-devkit//configs/renovate/default"],
+  "packageRules": [
+    {
+      "description": "Terraform stays on 1.5.x: Oracle Resource Manager applies the stack with Terraform 1.5.x, and the report step's test runs on that version (.github/actions/stack-tools).",
+      "matchDepNames": ["hashicorp/terraform", "terraform"],
+      "allowedVersions": "<1.6.0"
+    }
+  ]
+}

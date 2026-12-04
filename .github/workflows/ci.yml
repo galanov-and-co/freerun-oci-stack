@@ -1,0 +1,57 @@
+# The stack's gates (freerun Phase 30 Quality Assurance): fmt, validate, tflint, the order test and the report step's
+# test, the branch guards, and the release zip's build. The scans run in their own workflows.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Stack
+    # runner-class: hosted. A public repository: a pull request from a fork must never reach the self-hosted fleet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up the stack's tools
+        uses: ./.github/actions/stack-tools
+
+      - name: Branch guards
+        run: pnpm check:guards
+
+      - name: tofu fmt
+        run: pnpm fmt:check
+
+      - name: tofu validate
+        run: pnpm validate
+
+      - name: tflint
+        run: pnpm lint:tf
+
+      - name: Typecheck the tests
+        run: pnpm typecheck
+
+      - name: Tests, the report step with Terraform 1.5 (Resource Manager's)
+        env:
+          TF_BIN: terraform
+        run: pnpm test
+
+      - name: The report step's test with OpenTofu
+        env:
+          TF_BIN: tofu
+        run: node --test 'test/report/*.test.ts'
+
+      - name: Build the release zip
+        run: pnpm build:zip

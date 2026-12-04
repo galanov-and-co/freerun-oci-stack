@@ -1,0 +1,94 @@
+# The stack's release (freerun Phase 30, 30.8). Release Please keeps a release pull request open from the
+# conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release. The publish job
+# then runs the gates on the tagged commit and uploads the release's one asset, `freerun-oci-stack.zip`, with its
+# sha256 (cicd.md §4). freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, so a release is
+# the one every link names from the moment its asset is uploaded. How to release: freerun/how-to/release-oci-stack.md
+# in gco-wiki.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    # runner-class: hosted. Credential-bearing: the built-in GITHUB_TOKEN carries contents: write and
+    # pull-requests: write (or the organization's release token, when this repository is granted it).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.GH__CI__RELEASE_PLEASE_RW_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish the stack zip
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    # runner-class: hosted. Credential-bearing (the built-in GITHUB_TOKEN carries contents: write to upload the
+    # release asset) and publishing.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Checkout the tagged commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
+
+      - name: Set up the stack's tools
+        uses: ./.github/actions/stack-tools
+
+      - name: Gates
+        env:
+          TF_BIN: terraform
+        run: |
+          pnpm check:guards
+          pnpm fmt:check
+          pnpm validate
+          pnpm lint:tf
+          pnpm typecheck
+          pnpm test
+          TF_BIN=tofu node --test 'test/report/*.test.ts'
+
+      - name: Secret scan (full history)
+        run: pnpm --config.verify-deps-before-run=false scan:secrets:history
+
+      - name: Semgrep
+        run: pnpm --config.verify-deps-before-run=false scan:semgrep .
+
+      - name: OSV (vulnerabilities and licences)
+        run: pnpm --config.verify-deps-before-run=false scan:osv
+
+      - name: Build the zip and its sha256
+        run: pnpm build:zip
+
+      - name: Upload the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" dist/freerun-oci-stack.zip dist/freerun-oci-stack.zip.sha256 --clobber
+          echo "Published $TAG: https://github.com/${{ github.repository }}/releases/download/$TAG/freerun-oci-stack.zip"

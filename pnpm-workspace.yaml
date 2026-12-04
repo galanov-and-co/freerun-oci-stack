@@ -1,0 +1,7 @@
+# A single-package repository: no `packages:` globs. This file exists for pnpm settings only.
+allowBuilds:
+  # lefthook installs the git hooks from its own postinstall, which pnpm blocks for any package not listed here.
+  lefthook: true
+
+# Hold third-party releases for seven days (portfolio policy).
+minimumReleaseAge: 10080

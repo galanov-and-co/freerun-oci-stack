@@ -1,0 +1,51 @@
+# The unconditional hooks every GCO repository carries (portfolio/rules/devops/security-scanning.md §3, §7), as in
+# create-gco-app's template: the branch guards, the staged secret scan, and commit-message linting.
+
+pre-commit:
+  parallel: true
+  commands:
+    # POSIX `sh`: lefthook runs commands through `sh`, which is dash on Ubuntu, where `[[` fails open.
+    # `files:` and `: {files}` make it run on an empty staged set too (gco-portfolio#82); `pnpm check:guards` fails
+    # without either.
+    prevent-commit-to-main:
+      files: echo lefthook.yml
+      run: |
+        : {files}
+        branch=$(git branch --show-current)
+        if [ "$branch" = "main" ]; then
+          echo "prevent-commit-to-main: refusing to commit directly on main"
+          echo "  create a branch first:  git switch -c feat/<slug>"
+          exit 1
+        fi
+
+    # No `glob`: a credential can land in any file. Fail-closed: it refuses rather than report a clean tree when the
+    # repository is not readable inside the container.
+    secret-scan:
+      run: pnpm --config.verify-deps-before-run=false scan:secrets:staged
+
+    terraform-fmt:
+      glob: "*.tf"
+      run: tofu fmt -check {staged_files}
+
+pre-push:
+  parallel: true
+  commands:
+    prevent-push-to-main:
+      files: echo lefthook.yml
+      run: |
+        : {files}
+        branch=$(git branch --show-current)
+        if [ "$branch" = "main" ]; then
+          echo "prevent-push-to-main: refusing to push while on main"
+          echo "  push from a branch instead:  git switch -c feat/<slug>"
+          echo "  to delete a remote branch:  gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>"
+          exit 1
+        fi
+    check-guards:
+      run: pnpm --config.verify-deps-before-run=false check:guards
+
+commit-msg:
+  commands:
+    # `{1}` is lefthook's placeholder for the message file; `$1` would lint a stale message on a merge.
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

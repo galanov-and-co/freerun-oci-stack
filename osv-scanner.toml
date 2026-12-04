@@ -1,0 +1,9 @@
+# OSV-Scanner configuration for freerun-oci-stack.
+#
+# Consumed by `pnpm scan:osv`, which passes `--config=./osv-scanner.toml`; osv-scanner errors when the configured
+# path is missing. The scan reads `pnpm-lock.yaml`, the repository's one lockfile (its tooling: lefthook, commitlint,
+# TypeScript). The stack's providers are pinned exactly in `required_providers` and carry no lockfile.
+#
+# Exceptions to the scan go here with a reason: vulnerabilities as `[[IgnoredVulns]]`, licence-allowlist violations
+# as `[[PackageOverrides]]`. The allowlist itself is the `--licenses` string on `scan:osv` in package.json, portfolio
+# policy (portfolio/rules/devops/licenses.md). None is needed today.
