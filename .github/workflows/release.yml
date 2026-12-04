@@ -6,8 +6,9 @@
 # then publishes the draft as latest. freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, and
 # GitHub's latest skips drafts, so every link keeps naming the previous whole release until this one has its asset; a
 # failed gate leaves only an unpublished draft. A dispatch with `tag` builds and publishes a draft that no run is
-# building (its artifact expired, or Release Please failed after making it), and refuses a published release. How to
-# release: freerun/how-to/release-oci-stack.md in gco-wiki.
+# building (its artifact expired, or Release Please failed after making it). Publishing refuses a release that is
+# already published, and a version not newer than the latest, so a deploy link never moves back to an older stack. How
+# to release: freerun/how-to/release-oci-stack.md in gco-wiki.
 name: Release
 
 on:
