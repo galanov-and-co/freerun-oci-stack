@@ -46,7 +46,7 @@ test('accepts an https URL and a local http one', async () => {
 });
 
 test('refuses plain http to any other host', async () => {
-  for (const url of ['http://example.com', 'http://localhost.evil.com']) {
+  for (const url of ['http://example.com', 'http://localhost.evil.com', 'http://evil.example/?u=https://x']) {
     const run = await plan(url);
     assert.notEqual(run.code, 0, `${url} was accepted`);
     assert.match(run.out, /freerun_api_url is an https URL/, url);
