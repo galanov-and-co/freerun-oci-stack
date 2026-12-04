@@ -26,25 +26,54 @@ test('a log whose only failure is the report step counts as made', () => {
 });
 
 // Resource Manager's own shape (Terraform 1.5.x, 2026-12-04 run): no `with` line, one console prefix per line.
-const rmReportError = [
+const rm = (lines: string[]): string => lines.map((l) => `2026/12/04 20:20:19[TERRAFORM_CONSOLE] ${l}\n`).join('');
+const rmReportRead = rm([`[INFO] ${reportRead.trimEnd()}`]);
+const rmReportError = rm([
   '[ERROR] Error: Resource postcondition failed',
   '[INFO] ',
   '[INFO]   on modules/report/main.tf line 42, in data "http" "report":',
   '[INFO]   42:       condition     = self.status_code == 200',
   '[INFO]     │ self.status_code is 404',
   '[INFO] freerun answered 404: <!DOCTYPE html>',
-].map((l) => `2026/12/04 20:20:19[TERRAFORM_CONSOLE] ${l}\n`).join('');
+]);
+const rmOtherError = rm([
+  '[ERROR] Error: 409-NotAuthorizedOrNotFound',
+  '[INFO] ',
+  '[INFO]   on main.tf line 53, in resource "oci_identity_user" "robot":',
+]);
+// The report module's other resource, in the report's own file: not the report step.
+const rmRunError = rm([
+  '[ERROR] Error: Provider produced inconsistent result after apply',
+  '[INFO] ',
+  '[INFO]   on modules/report/main.tf line 21, in resource "terraform_data" "run":',
+  '[INFO] When applying changes to module.report.terraform_data.run, the report was not reached.',
+]);
 
 test("Resource Manager's report error, which names only its source location, counts as made", () => {
-  const log = `2026/12/04 20:20:18[TERRAFORM_CONSOLE] [INFO] ${reportRead}${rmReportError}`;
+  const log = `${rmReportRead}${rmReportError}`;
   assert.deepEqual(errorsBesidesReport(log), []);
   assert.equal(madeWithReportRefused(log), true);
 });
 
 test("another resource's failure beside Resource Manager's report error is named", () => {
-  const log = `${reportRead}${rmReportError}${otherError}`;
+  const log = `${rmReportRead}${rmReportError}${rmOtherError}`;
   assert.equal(madeWithReportRefused(log), false);
-  assert.match(errorsBesidesReport(log)[0] ?? '', /oci_identity_user\.robot/);
+  assert.equal(errorsBesidesReport(log).length, 1);
+  assert.match(errorsBesidesReport(log)[0] ?? '', /oci_identity_user" "robot"/);
+});
+
+test("a failure of the report module's other resource, in the report's own file, is not the report's", () => {
+  const log = `${rmReportRead}${rmReportError}${rmRunError}`;
+  assert.equal(madeWithReportRefused(log), false);
+  assert.equal(errorsBesidesReport(log).length, 1);
+  assert.match(errorsBesidesReport(log)[0] ?? '', /terraform_data" "run"/);
+});
+
+test("an `Error: ` inside freerun's answer starts no block of its own", () => {
+  const answer = rm(['[INFO] Error: token refused', '[INFO] Error: see the docs.']);
+  const log = `${rmReportRead}${rmReportError}${answer}`;
+  assert.deepEqual(errorsBesidesReport(log), []);
+  assert.equal(madeWithReportRefused(log), true);
 });
 
 test("another resource's failure does not count as made, and is named", () => {
