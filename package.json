@@ -15,7 +15,7 @@
     "validate": "tofu init -backend=false -input=false && tofu validate",
     "lint:tf": "tflint --init && tflint --recursive",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'test/order/*.test.ts' 'test/apply/log.test.ts' 'test/report/*.test.ts'",
+    "test": "node --test 'test/order/*.test.ts' 'test/apply/log.test.ts' 'test/report/*.test.ts' 'test/variables/*.test.ts'",
     "test:apply": "node --test --test-timeout=15600000 test/apply/stack.real.test.ts",
     "build:zip": "sh scripts/build-zip.sh",
     "check:guards": "for h in prevent-commit-to-main prevent-push-to-main; do grep -qE \"^[[:space:]]*$h:[[:space:]]*$\" lefthook.yml || { echo \"check:guards: lefthook.yml carries no UNCOMMENTED $h declaration - the branch guards are disabled\" >&2; exit 1; }; b=$(awk -v h=\"$h\" '$0 ~ \"^[[:space:]]*\" h \":[[:space:]]*$\" { f = 1; n = match($0, /[^ ]/); next } f && NF && match($0, /[^ ]/) <= n { f = 0 } f' lefthook.yml | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'); for l in 'files: echo lefthook.yml' ': {files}'; do printf '%s\\n' \"$b\" | grep -qxF \"$l\" || { echo \"check:guards: $h in lefthook.yml lacks '$l' - lefthook skips it whenever the push or staged file set is empty (gco-portfolio#82)\" >&2; exit 1; }; done; done",

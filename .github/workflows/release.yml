@@ -5,13 +5,21 @@
 # `freerun-oci-stack.zip`, with its sha256 (cicd.md §4). The publish job, the only one that can write, uploads both and
 # then publishes the draft as latest. freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, and
 # GitHub's latest skips drafts, so every link keeps naming the previous whole release until this one has its asset; a
-# failed gate leaves only an unpublished draft. How to release: freerun/how-to/release-oci-stack.md in gco-wiki.
+# failed gate leaves only an unpublished draft. A dispatch with `tag` builds and publishes a draft that no run is
+# building (its artifact expired, or Release Please failed after making it), and refuses a published release. How to
+# release: freerun/how-to/release-oci-stack.md in gco-wiki.
 name: Release
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: A draft release to build and publish (vX.Y.Z). Empty runs Release Please.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -23,8 +31,10 @@ concurrency:
 jobs:
   release-please:
     name: Release Please
+    if: ${{ !inputs.tag }}
     # runner-class: hosted. Credential-bearing: the built-in GITHUB_TOKEN carries contents: write and
-    # pull-requests: write. A release pull request it opens triggers no CI; close and reopen it to run the checks.
+    # pull-requests: write. Its pushes to the release branch trigger no CI, so close and reopen the release pull request
+    # right before merging it, after the last push to main, to run the checks on the head being merged.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -45,18 +55,25 @@ jobs:
   build:
     name: Gates and the stack zip
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    # Either the release Release Please just made, or the draft a dispatch names (Release Please skipped).
+    if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || inputs.tag) }}
     # runner-class: hosted. Read-only: the install, the tools' downloads, the gates and the three scanner containers run
     # here, with no write token on disk or in reach (the setup actions take the job's token by default).
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
     steps:
+      - name: Check the tag is a release version
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
+
       - name: Checkout the tagged commit
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -100,6 +117,7 @@ jobs:
   publish:
     name: Publish the stack zip
     needs: [release-please, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     # runner-class: hosted. Credential-bearing and publishing: contents: write, and it runs only `gh` on the built
     # artifact, with no checkout, install or third-party tool.
     runs-on: ubuntu-latest
@@ -107,10 +125,15 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Refuse a release that is already published
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          [ "$draft" = true ] || { echo "::error::$TAG is already published; its asset is never replaced"; exit 1; }
+
       - name: Fetch the zip
         uses: actions/download-artifact@v8
         with:
