@@ -25,6 +25,28 @@ test('a log whose only failure is the report step counts as made', () => {
   assert.deepEqual(errorsBesidesReport(`${reportRead}${reportError}`), []);
 });
 
+// Resource Manager's own shape (Terraform 1.5.x, 2026-12-04 run): no `with` line, one console prefix per line.
+const rmReportError = [
+  '[ERROR] Error: Resource postcondition failed',
+  '[INFO] ',
+  '[INFO]   on modules/report/main.tf line 42, in data "http" "report":',
+  '[INFO]   42:       condition     = self.status_code == 200',
+  '[INFO]     │ self.status_code is 404',
+  '[INFO] freerun answered 404: <!DOCTYPE html>',
+].map((l) => `2026/12/04 20:20:19[TERRAFORM_CONSOLE] ${l}\n`).join('');
+
+test("Resource Manager's report error, which names only its source location, counts as made", () => {
+  const log = `2026/12/04 20:20:18[TERRAFORM_CONSOLE] [INFO] ${reportRead}${rmReportError}`;
+  assert.deepEqual(errorsBesidesReport(log), []);
+  assert.equal(madeWithReportRefused(log), true);
+});
+
+test("another resource's failure beside Resource Manager's report error is named", () => {
+  const log = `${reportRead}${rmReportError}${otherError}`;
+  assert.equal(madeWithReportRefused(log), false);
+  assert.match(errorsBesidesReport(log)[0] ?? '', /oci_identity_user\.robot/);
+});
+
 test("another resource's failure does not count as made, and is named", () => {
   const log = `${reportRead}${reportError}${otherError}`;
   assert.equal(madeWithReportRefused(log), false);
