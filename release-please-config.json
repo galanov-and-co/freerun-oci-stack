@@ -5,7 +5,17 @@
       "release-type": "simple",
       "package-name": "freerun-oci-stack",
       "include-component-in-tag": false,
-      "extra-files": [{ "type": "generic", "path": "schema.yaml" }]
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "schema.yaml"
+        }
+      ],
+      "draft": true,
+      "force-tag-creation": true,
+      "exclude-paths": [
+        "test"
+      ]
     }
   }
 }

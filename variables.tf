@@ -38,8 +38,9 @@ variable "freerun_api_url" {
   type        = string
   description = "freerun's API base URL; the report goes to <this>/stack/report."
   validation {
-    condition     = can(regex("^https?://", var.freerun_api_url))
-    error_message = "freerun_api_url is an http(s) URL."
+    # The report carries the stack token as a bearer token, so it goes over TLS; plain http only to a local freerun.
+    condition     = can(regex("^(https://|http://localhost(:[0-9]+)?(/|$))", var.freerun_api_url))
+    error_message = "freerun_api_url is an https URL, or http://localhost for a local freerun."
   }
 }
 

@@ -1,9 +1,11 @@
 # The stack's release (freerun Phase 30, 30.8). Release Please keeps a release pull request open from the
-# conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release. The publish job
-# then runs the gates on the tagged commit and uploads the release's one asset, `freerun-oci-stack.zip`, with its
-# sha256 (cicd.md §4). freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, so a release is
-# the one every link names from the moment its asset is uploaded. How to release: freerun/how-to/release-oci-stack.md
-# in gco-wiki.
+# conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release as a draft
+# (release-please-config.json: draft, with the tag forced so the next release pull request finds it). The build job
+# runs the gates and scans on the tagged commit, read-only, and builds the release's one asset,
+# `freerun-oci-stack.zip`, with its sha256 (cicd.md §4). The publish job, the only one that can write, uploads both and
+# then publishes the draft as latest. freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, and
+# GitHub's latest skips drafts, so every link keeps naming the previous whole release until this one has its asset; a
+# failed gate leaves only an unpublished draft. How to release: freerun/how-to/release-oci-stack.md in gco-wiki.
 name: Release
 
 on:
@@ -22,7 +24,7 @@ jobs:
   release-please:
     name: Release Please
     # runner-class: hosted. Credential-bearing: the built-in GITHUB_TOKEN carries contents: write and
-    # pull-requests: write (or the organization's release token, when this repository is granted it).
+    # pull-requests: write. A release pull request it opens triggers no CI; close and reopen it to run the checks.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -36,28 +38,27 @@ jobs:
         id: release
         uses: googleapis/release-please-action@v5
         with:
-          token: ${{ secrets.GH__CI__RELEASE_PLEASE_RW_TOKEN || github.token }}
+          token: ${{ github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  publish:
-    name: Publish the stack zip
+  build:
+    name: Gates and the stack zip
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
-    # runner-class: hosted. Credential-bearing (the built-in GITHUB_TOKEN carries contents: write to upload the
-    # release asset) and publishing.
+    # runner-class: hosted. Read-only: the install, the tools' downloads, the gates and the three scanner containers run
+    # here, with no write token on disk or in reach (the setup actions take the job's token by default).
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
-    env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+      contents: read
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up the stack's tools
         uses: ./.github/actions/stack-tools
@@ -86,9 +87,42 @@ jobs:
       - name: Build the zip and its sha256
         run: pnpm build:zip
 
-      - name: Upload the release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Keep the zip for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: freerun-oci-stack
+          path: |
+            dist/freerun-oci-stack.zip
+            dist/freerun-oci-stack.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the stack zip
+    needs: [release-please, build]
+    # runner-class: hosted. Credential-bearing and publishing: contents: write, and it runs only `gh` on the built
+    # artifact, with no checkout, install or third-party tool.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the zip
+        uses: actions/download-artifact@v8
+        with:
+          name: freerun-oci-stack
+          path: dist
+
+      - name: Check the zip against its sha256
+        working-directory: dist
+        run: sha256sum -c freerun-oci-stack.zip.sha256
+
+      - name: Upload the asset, then publish the release as latest
         run: |
           gh release upload "$TAG" dist/freerun-oci-stack.zip dist/freerun-oci-stack.zip.sha256 --clobber
-          echo "Published $TAG: https://github.com/${{ github.repository }}/releases/download/$TAG/freerun-oci-stack.zip"
+          gh release edit "$TAG" --draft=false --latest
+          echo "Published $TAG: https://github.com/$GH_REPO/releases/download/$TAG/freerun-oci-stack.zip"
