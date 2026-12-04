@@ -1,0 +1,35 @@
+# Security Scan (portfolio/rules/devops/security-scanning.md §2; licenses.md §2): `pnpm scan:osv`, gco-devkit's
+# script, over `pnpm-lock.yaml`. Repository-local for the reason secret-scan.yml gives; with no override in
+# osv-scanner.toml, gco-devkit's ledger-firing check has nothing to check.
+name: Security Scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 2" # Tuesdays 10:00 Bangkok
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-scan:
+    name: OSV Vulnerability Scan
+    # runner-class: hosted. A public repository: a pull request from a fork must never reach the self-hosted fleet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Run the OSV scan
+        run: pnpm --config.verify-deps-before-run=false scan:osv

@@ -1,0 +1,38 @@
+name: Stack tools
+description: >-
+  The tools the stack's gates run, at the versions chosen here (cicd.md §5: no lockfile covers them, so each is a
+  literal Renovate can see): OpenTofu for fmt and validate, Terraform 1.5.x for the report step's test (the version
+  Resource Manager runs), tflint, and Node with the repository's locked devDependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up OpenTofu
+      uses: opentofu/setup-opentofu@v2
+      with:
+        tofu_version: 1.12.6
+        tofu_wrapper: false
+
+    # Held at 1.5.x: Resource Manager applies the stack with Terraform 1.5.x (renovate.json caps it).
+    - name: Set up Terraform
+      uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: 1.5.7
+        terraform_wrapper: false
+
+    - name: Set up tflint
+      uses: terraform-linters/setup-tflint@v6
+      with:
+        tflint_version: v0.66.0
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 26.9.0
+
+    - name: Install the locked devDependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

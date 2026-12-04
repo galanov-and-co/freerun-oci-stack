@@ -1,0 +1,164 @@
+# The stack's release (freerun Phase 30, 30.8). Release Please keeps a release pull request open from the
+# conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release as a draft
+# (release-please-config.json: draft, with the tag forced so the next release pull request finds it). The build job
+# runs the gates and scans on the tagged commit, read-only, and builds the release's one asset,
+# `freerun-oci-stack.zip`, with its sha256 (cicd.md §4). The publish job, the only one that can write, uploads both and
+# then publishes the draft as latest. freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, and
+# GitHub's latest skips drafts, so every link keeps naming the previous whole release until this one has its asset; a
+# failed gate leaves only an unpublished draft. A dispatch with `tag` builds and publishes a draft that no run is
+# building (its artifact expired, or Release Please failed after making it). Publishing refuses a release that is
+# already published, and a version not newer than the latest, so a deploy link never moves back to an older stack. How
+# to release: freerun/how-to/release-oci-stack.md in gco-wiki.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A draft release to build and publish (vX.Y.Z). Empty runs Release Please.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    if: ${{ !inputs.tag }}
+    # runner-class: hosted. Credential-bearing: the built-in GITHUB_TOKEN carries contents: write and
+    # pull-requests: write. Its pushes to the release branch trigger no CI, so close and reopen the release pull request
+    # right before merging it, after the last push to main, to run the checks on the head being merged.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Gates and the stack zip
+    needs: release-please
+    # Either the release Release Please just made, or the draft a dispatch names (Release Please skipped).
+    if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || inputs.tag) }}
+    # runner-class: hosted. Read-only: the install, the tools' downloads, the gates and the three scanner containers run
+    # here, with no write token on disk or in reach (the setup actions take the job's token by default).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Check the tag is a release version
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
+
+      - name: Checkout the tagged commit
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the stack's tools
+        uses: ./.github/actions/stack-tools
+
+      - name: Gates
+        env:
+          TF_BIN: terraform
+        run: |
+          pnpm check:guards
+          pnpm fmt:check
+          pnpm validate
+          pnpm lint:tf
+          pnpm typecheck
+          pnpm test
+          TF_BIN=tofu node --test 'test/report/*.test.ts'
+
+      - name: Secret scan (full history)
+        run: pnpm --config.verify-deps-before-run=false scan:secrets:history
+
+      - name: Semgrep
+        run: pnpm --config.verify-deps-before-run=false scan:semgrep .
+
+      - name: OSV (vulnerabilities and licences)
+        run: pnpm --config.verify-deps-before-run=false scan:osv
+
+      - name: Build the zip and its sha256
+        run: pnpm build:zip
+
+      - name: Keep the zip for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: freerun-oci-stack
+          path: |
+            dist/freerun-oci-stack.zip
+            dist/freerun-oci-stack.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the stack zip
+    needs: [release-please, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # runner-class: hosted. Credential-bearing and publishing: contents: write, and it runs only `gh` on the built
+    # artifact, with no checkout, install or third-party tool.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Refuse a published release, or one older than the latest
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          [ "$draft" = true ] || { echo "::error::$TAG is already published; its asset is never replaced"; exit 1; }
+          # --latest makes this release latest whatever its version, and every deploy link names latest: never move it
+          # back to an older stack. No published release yet (gh: "release not found") allows any version.
+          if latest=$(gh release view --json tagName --jq .tagName 2>err.txt); then
+            top=$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -1)
+            if [ "$TAG" = "$latest" ] || [ "$top" != "$TAG" ]; then
+              echo "::error::$TAG is not newer than the latest release, $latest"
+              exit 1
+            fi
+          elif ! grep -q 'release not found' err.txt; then
+            cat err.txt >&2
+            exit 1
+          fi
+
+      - name: Fetch the zip
+        uses: actions/download-artifact@v8
+        with:
+          name: freerun-oci-stack
+          path: dist
+
+      - name: Check the zip against its sha256
+        working-directory: dist
+        run: sha256sum -c freerun-oci-stack.zip.sha256
+
+      - name: Upload the asset, then publish the release as latest
+        run: |
+          gh release upload "$TAG" dist/freerun-oci-stack.zip dist/freerun-oci-stack.zip.sha256 --clobber
+          gh release edit "$TAG" --draft=false --latest
+          echo "Published $TAG: https://github.com/$GH_REPO/releases/download/$TAG/freerun-oci-stack.zip"

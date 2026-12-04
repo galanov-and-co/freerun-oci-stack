@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+gitleaks.json
+semgrep.json
+osv-scan.log
+.DS_Store
