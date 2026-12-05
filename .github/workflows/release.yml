@@ -1,14 +1,14 @@
-# The stack's release (freerun Phase 30, 30.8). Release Please keeps a release pull request open from the
+# The stack's release (gco runners Phase 30, 30.8). Release Please keeps a release pull request open from the
 # conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release as a draft
-# (release-please-config.json: draft, with the tag forced so the next release pull request finds it). The build job
-# runs the gates and scans on the tagged commit, read-only, and builds the release's one asset,
-# `freerun-oci-stack.zip`, with its sha256 (cicd.md §4). The publish job, the only one that can write, uploads both and
-# then publishes the draft as latest. freerun's deploy link names `releases/latest/download/freerun-oci-stack.zip`, and
-# GitHub's latest skips drafts, so every link keeps naming the previous whole release until this one has its asset; a
-# failed gate leaves only an unpublished draft. A dispatch with `tag` builds and publishes a draft that no run is
-# building (its artifact expired, or Release Please failed after making it). Publishing refuses a release that is
-# already published, and a version not newer than the latest, so a deploy link never moves back to an older stack. How
-# to release: freerun/how-to/release-oci-stack.md in gco-wiki.
+# (release-please-config.json: draft, with the tag forced so the next release pull request finds it). The build job runs
+# the gates and scans on the tagged commit, read-only, and builds the release's one asset, `gco-runners-oci-stack.zip`,
+# with its sha256 (cicd.md §4). The publish job, the only one that can write, uploads both and then publishes the draft
+# as latest. gco runners' deploy link names `releases/latest/download/gco-runners-oci-stack.zip`, and GitHub's latest
+# skips drafts, so every link keeps naming the previous whole release until this one has its asset; a failed gate leaves
+# only an unpublished draft. A dispatch with `tag` builds and publishes a draft that no run is building (its artifact
+# expired, or Release Please failed after making it). Publishing refuses a release that is already published, and a
+# version not newer than the latest, so a deploy link never moves back to an older stack. How to release:
+# gco-runners/how-to/release-oci-stack.md in gco-wiki.
 name: Release
 
 on:
@@ -108,10 +108,10 @@ jobs:
       - name: Keep the zip for the publish job
         uses: actions/upload-artifact@v7
         with:
-          name: freerun-oci-stack
+          name: gco-runners-oci-stack
           path: |
-            dist/freerun-oci-stack.zip
-            dist/freerun-oci-stack.zip.sha256
+            dist/gco-runners-oci-stack.zip
+            dist/gco-runners-oci-stack.zip.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -150,15 +150,15 @@ jobs:
       - name: Fetch the zip
         uses: actions/download-artifact@v8
         with:
-          name: freerun-oci-stack
+          name: gco-runners-oci-stack
           path: dist
 
       - name: Check the zip against its sha256
         working-directory: dist
-        run: sha256sum -c freerun-oci-stack.zip.sha256
+        run: sha256sum -c gco-runners-oci-stack.zip.sha256
 
       - name: Upload the asset, then publish the release as latest
         run: |
-          gh release upload "$TAG" dist/freerun-oci-stack.zip dist/freerun-oci-stack.zip.sha256 --clobber
+          gh release upload "$TAG" dist/gco-runners-oci-stack.zip dist/gco-runners-oci-stack.zip.sha256 --clobber
           gh release edit "$TAG" --draft=false --latest
-          echo "Published $TAG: https://github.com/$GH_REPO/releases/download/$TAG/freerun-oci-stack.zip"
+          echo "Published $TAG: https://github.com/$GH_REPO/releases/download/$TAG/gco-runners-oci-stack.zip"

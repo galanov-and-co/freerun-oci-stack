@@ -1,7 +1,7 @@
 {
-  "name": "freerun-oci-stack",
+  "name": "gco-runners-oci-stack",
   "private": true,
-  "description": "The Oracle Cloud stack a tenancy applies to connect to freerun",
+  "description": "The Oracle Cloud stack a tenancy applies to connect to gco runners",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@11.29.0+sha512.d913f9b37cd5fe6780052e809774edabb7bdcf69a6e6d9b8fd3b38bc052fa8a7d891b6c201a38fb504a07ffce2e5e8c262ef54fb8f57db62f22d353a30bc8a96",
