@@ -11,7 +11,7 @@ Error: Resource postcondition failed
   with module.report.data.http.report,
   on modules/report/main.tf line 47, in data "http" "report":
 
-gco runners answered 422: {"code":"VALIDATION_FAILED"}.
+freerun answered 422: {"code":"VALIDATION_FAILED"}.
 `;
 const otherError = `
 Error: 409-NotAuthorizedOrNotFound
@@ -34,7 +34,7 @@ const rmReportError = rm([
   '[INFO]   on modules/report/main.tf line 42, in data "http" "report":',
   '[INFO]   42:       condition     = self.status_code == 200',
   '[INFO]     │ self.status_code is 404',
-  '[INFO] gco runners answered 404: <!DOCTYPE html>',
+  '[INFO] freerun answered 404: <!DOCTYPE html>',
 ]);
 const rmOtherError = rm([
   '[ERROR] Error: 409-NotAuthorizedOrNotFound',
@@ -69,7 +69,7 @@ test("a failure of the report module's other resource, in the report's own file,
   assert.match(errorsBesidesReport(log)[0] ?? '', /terraform_data" "run"/);
 });
 
-test("an `Error: ` inside gco runners' answer starts no block of its own", () => {
+test("an `Error: ` inside freerun's answer starts no block of its own", () => {
   const answer = rm(['[INFO] Error: token refused', '[INFO] Error: see the docs.']);
   const log = `${rmReportRead}${rmReportError}${answer}`;
   assert.deepEqual(errorsBesidesReport(log), []);

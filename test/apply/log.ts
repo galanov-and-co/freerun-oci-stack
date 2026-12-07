@@ -13,7 +13,7 @@ const REPORT_SITE = /\bon modules\/report\/main\.tf line \d+, in data "http" "re
 
 /**
  * Where an error block starts: `Error: ` at the start of a line, after Resource Manager's `[ERROR]` console prefix
- * when the log has one. Text inside a block, such as gco runners' answer, sits on `[INFO]` lines, so an `Error: ` in it
+ * when the log has one. Text inside a block, such as freerun's answer, sits on `[INFO]` lines, so an `Error: ` in it
  * starts no block.
  */
 const ERROR_START = /^(?:\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}\[TERRAFORM_CONSOLE\] \[ERROR\] )?Error: /m;

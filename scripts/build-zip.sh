@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds the stack's release asset: dist/gco-runners-oci-stack.zip, the files Resource Manager applies, and
-# dist/gco-runners-oci-stack.zip.sha256 beside it (cicd.md §4). Every release uses this one asset name, so gco runners'
-# deploy link can name the newest release through `releases/latest/download/gco-runners-oci-stack.zip`.
+# Builds the stack's release asset: dist/freerun-oci-stack.zip, the files Resource Manager applies, and
+# dist/freerun-oci-stack.zip.sha256 beside it (cicd.md §4). Every release uses this one asset name, so freerun's
+# deploy link can name the newest release through `releases/latest/download/freerun-oci-stack.zip`.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 dist="$root/dist"
-name=gco-runners-oci-stack.zip
+name=freerun-oci-stack.zip
 mkdir -p "$dist"
 tmp="$dist/$name.tmp"
 [ ! -e "$tmp" ] || mv "$tmp" "$dist/.stale-$$"

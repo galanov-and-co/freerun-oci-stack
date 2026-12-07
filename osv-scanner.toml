@@ -1,4 +1,4 @@
-# OSV-Scanner configuration for gco-runners-oci-stack.
+# OSV-Scanner configuration for freerun-oci-stack.
 #
 # Consumed by `pnpm scan:osv`, which passes `--config=./osv-scanner.toml`; osv-scanner errors when the configured
 # path is missing. The scan reads `pnpm-lock.yaml`, the repository's one lockfile (its tooling: lefthook, commitlint,
