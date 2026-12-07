@@ -1,5 +1,4 @@
-# The stack's report step (gco runners Phase 30, 30.7): one POST of the stack's IDs to gco runners on every apply, and
-# none at destroy.
+# The stack's report step: one POST of the stack's IDs to gco runners on every apply, and none at destroy.
 #
 # A data source alone is read on every plan, so it would also post during a destroy's refresh, and from a plan job.
 # This one depends on `terraform_data.run`, which `timestamp()` replaces on every apply: a data source whose dependency

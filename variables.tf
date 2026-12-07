@@ -54,14 +54,14 @@ variable "gco_runners_stack_token" {
 variable "budget_alert_email" {
   type        = string
   default     = ""
-  description = "Where the budget alert goes (V23). Empty: no budget and no alert."
+  description = "Where the budget alert goes. Empty: no budget and no alert."
 }
 
 # Defaults the form does not show.
 variable "restrict_to_cloudflare" {
   type        = bool
   default     = true
-  description = "Accept the robot's calls only from Cloudflare's published ranges (V12)."
+  description = "Accept the robot's calls only from Cloudflare's published ranges."
 }
 
 variable "cloudflare_cidrs" {

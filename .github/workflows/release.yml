@@ -1,4 +1,4 @@
-# The stack's release (gco runners Phase 30, 30.8). Release Please keeps a release pull request open from the
+# The stack's release. Release Please keeps a release pull request open from the
 # conventional commits on main; merging it tags the version (vX.Y.Z) and creates the GitHub release as a draft
 # (release-please-config.json: draft, with the tag forced so the next release pull request finds it). The build job runs
 # the gates and scans on the tagged commit, read-only, and builds the release's one asset, `gco-runners-oci-stack.zip`,

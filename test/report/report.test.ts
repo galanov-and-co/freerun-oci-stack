@@ -1,4 +1,4 @@
-// The report step (modules/report) with Terraform or OpenTofu against a local server, no cloud (30.7): one POST on
+// The report step (modules/report) with Terraform or OpenTofu against a local server, no cloud: one POST on
 // each apply, a no-change apply included, carrying the bearer token and the body; none from a plan, a destroy plan or
 // a destroy; one attempt only; an apply fails on anything but 200, naming a 4xx answer; the token never printed.
 // Runs with the binary in TF_BIN (default `terraform`, the tool Resource Manager runs).

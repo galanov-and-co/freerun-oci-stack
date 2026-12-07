@@ -1,4 +1,4 @@
-// The report step depends on every other resource of the stack (Phase 30 Behaviours; test/order/order.ts).
+// The report step depends on every other resource of the stack (test/order/order.ts).
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';

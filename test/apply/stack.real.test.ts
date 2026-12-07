@@ -1,17 +1,18 @@
-// The apply test on the stack as shipped (gco runners Phase 30, 30.19 (a)), run on demand from the operator machine
+// The apply test on the stack as shipped, run on demand from the operator machine
 // with the operator's OCI CLI login, never in CI: `pnpm test:apply`, with STACK_RELEASE_TAG naming the release to
 // check.
 //
 // It applies the release's zip through Resource Manager for the fixed test tenant `gco-runners-check-real`, reads the
-// home region, makes a non-A1 launch the quota must refuse, applies again (the report step runs again, V39), and
+// home region, makes a non-A1 launch the quota must refuse, applies again (the report step runs again), and
 // destroys, which must post no report. `gco-runners-check-real` is no gco runners tenant and carries no valid stack
 // token, so gco runners refuses its report and each apply job fails at its report step: an apply counts as made when
 // the report step is its job's only failure, read from its log, and an apply job that succeeds fails the run. The
 // destroy leaves the test tenant's compartment in place, empty, for the next run to adopt.
 //
-// Not run here: the robot's own call (V12: the network source refuses it from this machine, so the launch is made with
-// the operator's login, which the compartment's quota refuses for every principal); AD-127's fallback (not built, and
-// the tenancy has one subscribed region). Both are printed as not run.
+// Not run here: the robot's own call (the network source refuses it from this machine, so the launch is made with
+// the operator's login, which the compartment's quota refuses for every principal); a refusal to apply outside the
+// home region (not built: the stack builds in the home region from any region, and the tenancy has one subscribed
+// region). Both are printed as not run.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
@@ -187,8 +188,8 @@ before(async () => {
   for (const id of await keptStacks(tenancy)) await destroyAndDelete(id, `${TENANT}-preclean`);
   const left = await leftovers(tenancy);
   assert.deepEqual(left, [], `${TENANT} objects remain with no stack`);
-  console.log(`not run: the robot's own call (V12's network source refuses this machine; 2.5's result stands)`);
-  console.log(`not run: AD-127's fallback check (not built; ${regions.length} subscribed region(s))`);
+  console.log(`not run: the robot's own call (the network source refuses this machine)`);
+  console.log(`not run: the refusal to apply outside the home region (not built; ${regions.length} subscribed region(s))`);
 });
 
 test('the shipped stack applies, refuses a non-A1 host, reports on each apply and on no destroy', { timeout: RUN_BOUND_MS }, async () => {
@@ -221,7 +222,7 @@ test('the shipped stack applies, refuses a non-A1 host, reports on each apply an
   try {
     await assertMadeWithReportRefused(await job(stackId, 'apply', `${TENANT}-apply-1`), 'apply-1');
 
-    // Everything lands in the home region (AD-127 (1)).
+    // Everything lands in the home region.
     const state = await stateResources(stackId, dir);
     const subnet = state.get('oci_core_subnet.hosts');
     const compartment = state.get('oci_identity_compartment.tenant');
@@ -229,7 +230,7 @@ test('the shipped stack applies, refuses a non-A1 host, reports on each apply an
     const read = await oci(['network', 'subnet', 'get', '--subnet-id', String(subnet.id), '--region', home]);
     assert.equal((data(read) as Json).id, subnet.id);
 
-    // A non-A1 launch is refused by the compartment's quota, whoever asks (AD-11, AD-17, AD-96).
+    // A non-A1 launch is refused by the compartment's quota, whoever asks.
     const ad = String(list(await oci(['iam', 'availability-domain', 'list', '-c', tenancy, '--region', home]))[0]?.name);
     const image = String(list(await oci([
       'compute', 'image', 'list', '-c', tenancy, '--region', home, '--shape', 'VM.Standard.E4.Flex',
@@ -255,7 +256,7 @@ test('the shipped stack applies, refuses a non-A1 host, reports on each apply an
     assert.match(refusal, /QuotaExceeded|LimitExceeded/, `non-A1 launch: ${refusal}`);
     console.log('non-A1 launch refused by the quota');
 
-    // V39: a second apply runs the report step again, and changes nothing else.
+    // A second apply runs the report step again, and changes nothing else.
     const log2 = await assertMadeWithReportRefused(await job(stackId, 'apply', `${TENANT}-apply-2`), 'apply-2');
     assert.deepEqual(log2.match(/\boci_[a-z_]+\.[a-z0-9_]+(\[\d+\])?: (Creating|Modifying|Destroying)\.\.\./g) ?? [], []);
   } catch (e) {
