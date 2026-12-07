@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/galanov-and-co/freerun-oci-stack/compare/v2.0.0...v3.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the stack back to freerun ([#12](https://github.com/galanov-and-co/freerun-oci-stack/issues/12))
+
+### Features
+
+* rename the stack back to freerun ([#12](https://github.com/galanov-and-co/freerun-oci-stack/issues/12)) ([dbcf50d](https://github.com/galanov-and-co/freerun-oci-stack/commit/dbcf50d039338d77bd19bd8fbad5e2a8e6468ec9))
+
 ## [2.0.0](https://github.com/galanov-and-co/gco-runners-oci-stack/compare/v1.0.0...v2.0.0) (2026-12-05)
 
 
