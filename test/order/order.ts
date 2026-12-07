@@ -1,6 +1,6 @@
 // Reads a stack's top-level `.tf` files, with no OCI call, and names each managed resource or module that the report
-// step's `depends_on` leaves out (Phase 30 Behaviours, "The report step depends on every other resource of the stack"),
-// and each entry there that names nothing.
+// step's `depends_on` leaves out, and each entry there that names nothing: the report step must depend on every other
+// resource of the stack, so a report is stored only from an apply that built the rest.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

@@ -1,4 +1,4 @@
-// Bounds of the Resource Manager jobs in stack.real.test.ts, as Phase 2's test bounds them (2.13).
+// Bounds of the Resource Manager jobs in stack.real.test.ts, so a stuck job cannot hold a run without end.
 export const MINUTE = 60_000;
 /** A job is cancelled this long after it starts. */
 export const JOB_CANCEL_AFTER_MS = 30 * MINUTE;

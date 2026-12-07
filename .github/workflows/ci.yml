@@ -1,5 +1,5 @@
-# The stack's gates (gco runners Phase 30 Quality Assurance): fmt, validate, tflint, the order test and the report
-# step's test, the branch guards, and the release zip's build. The scans run in their own workflows.
+# The stack's gates: fmt, validate, tflint, the order test and the report step's test, the branch guards, the check for
+# plan references, and the release zip's build. The scans run in their own workflows.
 name: CI
 
 on:
@@ -30,6 +30,9 @@ jobs:
 
       - name: Branch guards
         run: pnpm check:guards
+
+      - name: Plan references
+        run: pnpm check:plan-refs
 
       - name: tofu fmt
         run: pnpm fmt:check

@@ -1,4 +1,4 @@
-// Reading a Resource Manager apply job's log (30.19 (a)): an apply counts as made when the report step is its only
+// Reading a Resource Manager apply job's log: an apply counts as made when the report step is its only
 // failure.
 
 /** The report step's address in the stack's state. */

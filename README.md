@@ -66,8 +66,8 @@ sha256sum -c gco-runners-oci-stack.zip.sha256
 
 ## Development
 
-- `pnpm quality:local`: the guards, `tofu fmt`, `tofu validate`, tflint, the type check and the tests. `TF_BIN`
-  chooses the binary for the report step's test, `terraform` by default.
+- `pnpm quality:local`: the guards, the check for plan references, `tofu fmt`, `tofu validate`, tflint, the type check
+  and the tests. `TF_BIN` chooses the binary for the report step's test, `terraform` by default.
 - `pnpm build:zip`: the release asset, in `dist/`.
 - `pnpm test:apply`: the apply test against a real tenancy. It runs on demand only, from a machine with the OCI CLI
   signed in, with `STACK_RELEASE_TAG` naming the release to check.

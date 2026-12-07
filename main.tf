@@ -1,9 +1,10 @@
-# gco runners' onboarding stack (RFC §8.1), applied by a tenancy admin through Oracle Resource Manager from the deploy
-# link gco runners makes.
+# gco runners' onboarding stack, applied by a tenancy admin through Oracle Resource Manager from the deploy link gco
+# runners makes.
 #
-# Everything is named after one gco runners tenant (AD-172) and built in the tenancy's home region, through a provider
-# pinned to the home region read from the tenancy (AD-127 (1)). The last step reports the IDs gco runners needs, on
-# every apply and on no destroy (AD-75, AD-186 (3); modules/report).
+# Everything is named after one gco runners tenant, so the stacks of several tenants in one account never collide, and
+# built in the tenancy's home region, through a provider pinned to the home region read from the tenancy. The last step
+# reports the IDs gco runners needs, on every apply and on no destroy (modules/report): the report is the only way they
+# reach gco runners, and applying again sends it again.
 
 terraform {
   required_version = ">= 1.5"
@@ -29,7 +30,8 @@ locals {
   name        = var.tenant_name
 }
 
-# Every resource below goes through this provider, pinned to the home region (AD-127 (1)).
+# Every resource below goes through this provider, pinned to the home region: IAM can be created only there, and
+# Always Free A1 runs only there.
 provider "oci" {
   alias  = "home"
   region = local.home_region
@@ -93,7 +95,8 @@ resource "oci_identity_user_group_membership" "robot" {
   depends_on = [oci_identity_user.robot]
 }
 
-# V12: the robot's calls are accepted only from Cloudflare's published ranges.
+# The robot's calls are accepted only from Cloudflare's published ranges, where gco runners calls from. Any Cloudflare
+# address passes, so this narrows where a leaked key works; the key stays the secret.
 resource "oci_identity_network_source" "cloudflare" {
   count              = var.restrict_to_cloudflare ? 1 : 0
   provider           = oci.home
@@ -108,8 +111,8 @@ resource "oci_identity_network_source" "cloudflare" {
 locals {
   where = var.restrict_to_cloudflare ? " where request.networkSource.name = '${local.name}-cloudflare'" : ""
   in_c  = "in compartment id ${oci_identity_compartment.tenant.id}"
-  # The robot's only rights: hosts, their volumes and their network, in its own compartment. No quota rights (AD-11,
-  # AD-17, AD-96), and no account-type read: the stack reads that with the admin's rights (V20).
+  # The robot's only rights: hosts, their volumes and their network, in its own compartment. No quota rights, so it
+  # cannot lift the quota below, and no account-type read: the stack reads that with the admin's rights.
   statements = [
     "Allow group ${oci_identity_group.robots.name} to manage instance-family ${local.in_c}${local.where}",
     "Allow group ${oci_identity_group.robots.name} to manage volume-family ${local.in_c}${local.where}",
@@ -127,8 +130,8 @@ resource "oci_identity_policy" "robot" {
   depends_on     = [oci_identity_user.robot, oci_identity_network_source.cloudflare]
 }
 
-# Quotas our credential cannot change (AD-11, AD-17, AD-96 (1)): every shape but A1 at zero, A1 at 16 OCPU / 96 GB in
-# each availability domain.
+# Quotas our credential cannot change, so a bug or a leaked key can start no shape but A1: every other shape at zero,
+# A1 at 16 OCPU / 96 GB in each availability domain. The quota covers only this compartment.
 locals {
   ad_count = length(data.oci_identity_availability_domains.home.availability_domains)
 }
@@ -158,7 +161,7 @@ resource "oci_limits_quota" "a1_only" {
   depends_on    = [oci_identity_user.robot, oci_identity_compartment.tenant]
 }
 
-# The hosts' network (RFC §12): outbound only, no inbound rule.
+# The hosts' network: outbound only, no inbound rule.
 resource "oci_core_vcn" "hosts" {
   provider       = oci.home
   compartment_id = oci_identity_compartment.tenant.id
@@ -215,7 +218,7 @@ resource "oci_core_subnet" "hosts" {
   depends_on        = [oci_identity_user.robot]
 }
 
-# V23: a budget alert to the tenant as a backstop, only when the admin gives an address.
+# A budget alert to the tenant as a backstop, only when the admin gives an address.
 resource "oci_budget_budget" "tenant" {
   count          = var.budget_alert_email == "" ? 0 : 1
   provider       = oci.home
@@ -243,7 +246,7 @@ resource "oci_budget_alert_rule" "tenant" {
   depends_on     = [oci_identity_user.robot]
 }
 
-# Readiness check, which launches nothing (AD-95, V20): the account type, read with the admin's rights. A type it
+# Readiness check, which launches nothing: the account type, read with the admin's rights. A type it
 # cannot read is not Pay As You Go: the list leaves no PAYG item, so `isPayg` is false and gco runners' Ready stays
 # blocked.
 data "oci_tenantmanagercontrolplane_subscriptions" "account" {
@@ -275,7 +278,7 @@ locals {
 }
 
 # The stack's last step: send the IDs to gco runners on every apply, after every other resource is built, so a report is
-# stored only from an apply that built the rest (30.7). `test/order` fails if a resource is missing from this list.
+# stored only from an apply that built the rest. `test/order` fails if a resource is missing from this list.
 module "report" {
   source = "./modules/report"
   url    = "${trimsuffix(var.gco_runners_api_url, "/")}/stack/report"
