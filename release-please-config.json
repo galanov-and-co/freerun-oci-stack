@@ -4,7 +4,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "gco-runners-oci-stack",
+      "package-name": "freerun-oci-stack",
       "include-component-in-tag": false,
       "extra-files": [
         {

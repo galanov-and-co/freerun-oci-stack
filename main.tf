@@ -1,10 +1,10 @@
-# gco runners' onboarding stack, applied by a tenancy admin through Oracle Resource Manager from the deploy link gco
-# runners makes.
+# freerun's onboarding stack, applied by a tenancy admin through Oracle Resource Manager from the deploy link
+# freerun makes.
 #
-# Everything is named after one gco runners tenant, so the stacks of several tenants in one account never collide, and
+# Everything is named after one freerun tenant, so the stacks of several tenants in one account never collide, and
 # built in the tenancy's home region, through a provider pinned to the home region read from the tenancy. The last step
-# reports the IDs gco runners needs, on every apply and on no destroy (modules/report): the report is the only way they
-# reach gco runners, and applying again sends it again.
+# reports the IDs freerun needs, on every apply and on no destroy (modules/report): the report is the only way they
+# reach freerun, and applying again sends it again.
 
 terraform {
   required_version = ">= 1.5"
@@ -48,7 +48,7 @@ resource "oci_identity_compartment" "tenant" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   name           = local.name
-  description    = "gco runners hosts for tenant ${var.gco_runners_tenant_id} (${var.github_account})"
+  description    = "freerun hosts for tenant ${var.freerun_tenant_id} (${var.github_account})"
   freeform_tags  = local.tags
 }
 
@@ -56,9 +56,9 @@ resource "oci_identity_user" "robot" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   name           = "${local.name}-robot"
-  description    = "gco runners' robot for tenant ${var.gco_runners_tenant_id} (${var.github_account}); API key only"
+  description    = "freerun's robot for tenant ${var.freerun_tenant_id} (${var.github_account}); API key only"
   # Identity domains refuse a user without a primary email; the robot gets a non-routable one (RFC 2606 .invalid).
-  email         = var.robot_email != "" ? var.robot_email : "${local.name}-robot@robots.gco-runners.invalid"
+  email         = var.robot_email != "" ? var.robot_email : "${local.name}-robot@robots.freerun.invalid"
   freeform_tags = local.tags
 }
 
@@ -83,7 +83,7 @@ resource "oci_identity_group" "robots" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   name           = "${local.name}-robots"
-  description    = "gco runners' robot for tenant ${var.gco_runners_tenant_id}"
+  description    = "freerun's robot for tenant ${var.freerun_tenant_id}"
   freeform_tags  = local.tags
   depends_on     = [oci_identity_user.robot]
 }
@@ -95,14 +95,14 @@ resource "oci_identity_user_group_membership" "robot" {
   depends_on = [oci_identity_user.robot]
 }
 
-# The robot's calls are accepted only from Cloudflare's published ranges, where gco runners calls from. Any Cloudflare
+# The robot's calls are accepted only from Cloudflare's published ranges, where freerun calls from. Any Cloudflare
 # address passes, so this narrows where a leaked key works; the key stays the secret.
 resource "oci_identity_network_source" "cloudflare" {
   count              = var.restrict_to_cloudflare ? 1 : 0
   provider           = oci.home
   compartment_id     = var.tenancy_ocid
   name               = "${local.name}-cloudflare"
-  description        = "Cloudflare's published ranges, the only addresses gco runners' robot calls from"
+  description        = "Cloudflare's published ranges, the only addresses freerun's robot calls from"
   public_source_list = var.cloudflare_cidrs
   freeform_tags      = local.tags
   depends_on         = [oci_identity_user.robot]
@@ -124,7 +124,7 @@ resource "oci_identity_policy" "robot" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   name           = "${local.name}-robot"
-  description    = "gco runners' robot for tenant ${var.gco_runners_tenant_id}: hosts in its own compartment only"
+  description    = "freerun's robot for tenant ${var.freerun_tenant_id}: hosts in its own compartment only"
   statements     = local.statements
   freeform_tags  = local.tags
   depends_on     = [oci_identity_user.robot, oci_identity_network_source.cloudflare]
@@ -140,7 +140,7 @@ resource "oci_limits_quota" "a1_only" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   name           = "${local.name}-a1-only"
-  description    = "gco runners tenant ${var.gco_runners_tenant_id}: only A1 hosts, 16 OCPU / 96 GB per domain"
+  description    = "freerun tenant ${var.freerun_tenant_id}: only A1 hosts, 16 OCPU / 96 GB per domain"
   statements = concat(
     [
       "zero compute-core quotas in compartment ${local.name}",
@@ -224,7 +224,7 @@ resource "oci_budget_budget" "tenant" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
   display_name   = "${local.name}-budget"
-  description    = "gco runners tenant ${var.gco_runners_tenant_id}: spend in its compartment"
+  description    = "freerun tenant ${var.freerun_tenant_id}: spend in its compartment"
   amount         = var.budget_amount
   reset_period   = "MONTHLY"
   target_type    = "COMPARTMENT"
@@ -242,31 +242,31 @@ resource "oci_budget_alert_rule" "tenant" {
   threshold      = var.budget_alert_percent
   threshold_type = "PERCENTAGE"
   recipients     = var.budget_alert_email
-  message        = "gco runners: Oracle charges in compartment ${local.name} passed the budget"
+  message        = "freerun: Oracle charges in compartment ${local.name} passed the budget"
   depends_on     = [oci_identity_user.robot]
 }
 
 # Readiness check, which launches nothing: the account type, read with the admin's rights. A type it
-# cannot read is not Pay As You Go: the list leaves no PAYG item, so `isPayg` is false and gco runners' Ready stays
+# cannot read is not Pay As You Go: the list leaves no PAYG item, so `isPayg` is false and freerun's Ready stays
 # blocked.
 data "oci_tenantmanagercontrolplane_subscriptions" "account" {
   provider       = oci.home
   compartment_id = var.tenancy_ocid
 }
 
-# The tenancy's name, which gco runners' confirm question shows ("Connect tenancy `acme`?"); the tenancy ID binds.
+# The tenancy's name, which freerun's confirm question shows ("Connect tenancy `acme`?"); the tenancy ID binds.
 data "oci_identity_tenancy" "this" {
   tenancy_id = var.tenancy_ocid
 }
 
 locals {
-  tags = { "gco-runners-tenant" = var.gco_runners_tenant_id }
+  tags = { "freerun-tenant" = var.freerun_tenant_id }
   subscriptions = flatten([
     for c in data.oci_tenantmanagercontrolplane_subscriptions.account.subscription_collection : c.items
   ])
-  # gco runners' `StackReport` (its contract, packages/openapi/common.yaml).
+  # freerun's `StackReport` (its contract, packages/openapi/common.yaml).
   report = {
-    tenantId       = var.gco_runners_tenant_id
+    tenantId       = var.freerun_tenant_id
     tenancyId      = var.tenancy_ocid
     userId         = oci_identity_user.robot.id
     compartmentId  = oci_identity_compartment.tenant.id
@@ -277,12 +277,12 @@ locals {
   }
 }
 
-# The stack's last step: send the IDs to gco runners on every apply, after every other resource is built, so a report is
+# The stack's last step: send the IDs to freerun on every apply, after every other resource is built, so a report is
 # stored only from an apply that built the rest. `test/order` fails if a resource is missing from this list.
 module "report" {
   source = "./modules/report"
-  url    = "${trimsuffix(var.gco_runners_api_url, "/")}/stack/report"
-  token  = var.gco_runners_stack_token
+  url    = "${trimsuffix(var.freerun_api_url, "/")}/stack/report"
+  token  = var.freerun_stack_token
   body   = jsonencode(local.report)
   depends_on = [
     oci_identity_compartment.tenant,

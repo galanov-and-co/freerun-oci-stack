@@ -67,7 +67,7 @@ before(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  dir = await mkdtemp(join(tmpdir(), 'gco-runners-report-'));
+  dir = await mkdtemp(join(tmpdir(), 'freerun-report-'));
   await cp(join(repo, 'modules', 'report'), join(dir, 'modules', 'report'), { recursive: true });
   await cp(join(here, 'fixture'), join(dir, 'test', 'report', 'fixture'), { recursive: true });
   const init = await tf('init', '-input=false');
@@ -112,14 +112,14 @@ test('a 4xx answer fails the apply, naming it, after one attempt', async () => {
     const before = hits.length;
     const run = await apply();
     assert.notEqual(run.code, 0, run.out);
-    assert.match(run.out, new RegExp(`gco runners answered ${status}: \\{"code":"X${status}"\\}`));
+    assert.match(run.out, new RegExp(`freerun answered ${status}: \\{"code":"X${status}"\\}`));
     assert.equal(hits.length - before, 1, `${status}: one attempt`);
   }
   answer = { status: 200, body: '{"accepted":true}' };
 });
 
 // The provider takes a 5xx for a failed request: the job fails after its one attempt, and its log names the request,
-// not gco runners' body.
+// not freerun's body.
 test('a 5xx answer fails the apply after one attempt', async () => {
   answer = { status: 503, body: '{"code":"UNAVAILABLE"}' };
   const before = hits.length;

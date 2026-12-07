@@ -2,10 +2,10 @@
 // with the operator's OCI CLI login, never in CI: `pnpm test:apply`, with STACK_RELEASE_TAG naming the release to
 // check.
 //
-// It applies the release's zip through Resource Manager for the fixed test tenant `gco-runners-check-real`, reads the
+// It applies the release's zip through Resource Manager for the fixed test tenant `freerun-check-real`, reads the
 // home region, makes a non-A1 launch the quota must refuse, applies again (the report step runs again), and
-// destroys, which must post no report. `gco-runners-check-real` is no gco runners tenant and carries no valid stack
-// token, so gco runners refuses its report and each apply job fails at its report step: an apply counts as made when
+// destroys, which must post no report. `freerun-check-real` is no freerun tenant and carries no valid stack
+// token, so freerun refuses its report and each apply job fails at its report step: an apply counts as made when
 // the report step is its job's only failure, read from its log, and an apply job that succeeds fails the run. The
 // destroy leaves the test tenant's compartment in place, empty, for the next run to adopt.
 //
@@ -24,9 +24,9 @@ import { before, test } from 'node:test';
 import { errorsBesidesReport, madeWithReportRefused, REPORT } from './log.ts';
 import { JOB_CANCEL_AFTER_MS, JOB_LEFT_AFTER_CANCEL_MS, RUN_BOUND_MS } from './bounds.ts';
 
-const TENANT = 'gco-runners-check-real';
-const ASSET = 'gco-runners-oci-stack.zip';
-const RELEASES = 'https://github.com/galanov-and-co/gco-runners-oci-stack/releases/download';
+const TENANT = 'freerun-check-real';
+const ASSET = 'freerun-oci-stack.zip';
+const RELEASES = 'https://github.com/galanov-and-co/freerun-oci-stack/releases/download';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Json = Record<string, unknown>;
@@ -88,13 +88,13 @@ function jobLog(id: string): Promise<string> {
 
 /** Throws unless the apply job failed and its log shows the report step as its only failure, after a read. */
 async function assertMadeWithReportRefused(a: { id: string; state: JobState }, label: string): Promise<string> {
-  assert.notEqual(a.state, 'SUCCEEDED', `${label} job ${a.id} succeeded: gco runners accepted a report it must refuse`);
+  assert.notEqual(a.state, 'SUCCEEDED', `${label} job ${a.id} succeeded: freerun accepted a report it must refuse`);
   assert.equal(a.state, 'FAILED', `${label} job ${a.id} ${a.state}`);
   const log = await jobLog(a.id);
   assert.ok(log.includes(`${REPORT}: Reading...`), `${label} job ${a.id}: the report step did not run`);
   assert.deepEqual(errorsBesidesReport(log), [], `${label} job ${a.id}: a failure besides the report step`);
   assert.ok(madeWithReportRefused(log), `${label} job ${a.id}: not made`);
-  console.log(`${label} job ${a.id}: made; the report step was refused (${/gco runners answered \d+/.exec(log)?.[0] ?? 'no answer named'})`);
+  console.log(`${label} job ${a.id}: made; the report step was refused (${/freerun answered \d+/.exec(log)?.[0] ?? 'no answer named'})`);
   return log;
 }
 
@@ -194,19 +194,19 @@ before(async () => {
 
 test('the shipped stack applies, refuses a non-A1 host, reports on each apply and on no destroy', { timeout: RUN_BOUND_MS }, async () => {
   const tag = env('STACK_RELEASE_TAG');
-  const dir = await mkdtemp(join(tmpdir(), 'gco-runners-stack-apply-'));
+  const dir = await mkdtemp(join(tmpdir(), 'freerun-stack-apply-'));
   const zip = await releaseZip(tag, dir);
   console.log(`release ${tag}: ${RELEASES}/${tag}/${ASSET}`);
   const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   await writeFile(
     join(dir, 'variables.json'),
     JSON.stringify({
-      gco_runners_tenant_id: TENANT,
-      github_account: 'gco-runners-check',
+      freerun_tenant_id: TENANT,
+      github_account: 'freerun-check',
       tenant_name: TENANT,
       public_key_pem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-      gco_runners_api_url: env('GCO_RUNNERS_API_URL', 'https://runners-stg.galanov.co/api'),
-      gco_runners_stack_token: 'not-a-stack-token',
+      freerun_api_url: env('FREERUN_API_URL', 'https://stg.freerun.dev/api'),
+      freerun_stack_token: 'not-a-stack-token',
       tenancy_ocid: tenancy,
       region: home,
     }),
@@ -214,7 +214,7 @@ test('the shipped stack applies, refuses a non-A1 host, reports on each apply an
   const stack = await oci([
     'resource-manager', 'stack', 'create', '-c', tenancy, '--config-source', zip,
     '--variables', `file://${join(dir, 'variables.json')}`, '--display-name', TENANT, '--terraform-version', '1.5.x',
-    '--freeform-tags', JSON.stringify({ 'gco-runners-check': 'stack-apply' }),
+    '--freeform-tags', JSON.stringify({ 'freerun-check': 'stack-apply' }),
   ]);
   const stackId = String((data(stack) as Json).id);
 

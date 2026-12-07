@@ -9,15 +9,15 @@ variable "region" {
   description = "The region the stack was applied from. Everything is built in the home region whatever this is."
 }
 
-# Preset in gco runners' deploy link (zipUrlVariables).
-variable "gco_runners_tenant_id" {
+# Preset in freerun's deploy link (zipUrlVariables).
+variable "freerun_tenant_id" {
   type        = string
-  description = "The gco runners tenant this stack connects."
+  description = "The freerun tenant this stack connects."
 }
 
 variable "github_account" {
   type        = string
-  description = "The GitHub account gco runners will run jobs for, shown so the admin sees whom they grant."
+  description = "The GitHub account freerun will run jobs for, shown so the admin sees whom they grant."
 }
 
 variable "tenant_name" {
@@ -31,23 +31,23 @@ variable "tenant_name" {
 
 variable "public_key_pem" {
   type        = string
-  description = "gco runners' public key for this tenant; the private half never leaves gco runners."
+  description = "freerun's public key for this tenant; the private half never leaves freerun."
 }
 
-variable "gco_runners_api_url" {
+variable "freerun_api_url" {
   type        = string
-  description = "gco runners' API base URL; the report goes to <this>/stack/report."
+  description = "freerun's API base URL; the report goes to <this>/stack/report."
   validation {
-    # The report carries the stack token as a bearer token, so it goes over TLS; plain http only to a local gco runners.
-    condition     = can(regex("^(https://|http://localhost(:[0-9]+)?(/|$))", var.gco_runners_api_url))
-    error_message = "gco_runners_api_url is an https URL, or http://localhost for a local gco runners."
+    # The report carries the stack token as a bearer token, so it goes over TLS; plain http only to a local freerun.
+    condition     = can(regex("^(https://|http://localhost(:[0-9]+)?(/|$))", var.freerun_api_url))
+    error_message = "freerun_api_url is an https URL, or http://localhost for a local freerun."
   }
 }
 
-variable "gco_runners_stack_token" {
+variable "freerun_stack_token" {
   type        = string
   sensitive   = true
-  description = "The tenant's stack token, which gco runners checks on each report. Not shown in the form."
+  description = "The tenant's stack token, which freerun checks on each report. Not shown in the form."
 }
 
 # Filled in by the admin.

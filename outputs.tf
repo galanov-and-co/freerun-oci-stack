@@ -1,9 +1,9 @@
 output "report" {
-  description = "What the stack sent to gco runners."
+  description = "What the stack sent to freerun."
   value       = local.report
 }
 
 output "report_answer" {
-  description = "gco runners' answer to the report."
+  description = "freerun's answer to the report."
   value       = module.report.answer
 }

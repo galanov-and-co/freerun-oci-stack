@@ -1,4 +1,4 @@
-# The stack's report step: one POST of the stack's IDs to gco runners on every apply, and none at destroy.
+# The stack's report step: one POST of the stack's IDs to freerun on every apply, and none at destroy.
 #
 # A data source alone is read on every plan, so it would also post during a destroy's refresh, and from a plan job.
 # This one depends on `terraform_data.run`, which `timestamp()` replaces on every apply: a data source whose dependency
@@ -22,9 +22,9 @@ resource "terraform_data" "run" {
 }
 
 # No `retry` block: the provider makes one attempt, so an apply sends at most one report. Any answer but 200 fails the
-# apply: a 4xx through the postcondition, which writes gco runners' answer to the job's log; a 5xx, or no answer within
+# apply: a 4xx through the postcondition, which writes freerun's answer to the job's log; a 5xx, or no answer within
 # the timeout, as a failed request ("giving up after 1 attempt(s)"), since the provider takes a 5xx for one. A failed
-# apply does not prove the report unstored: gco runners reads that from its own log line.
+# apply does not prove the report unstored: freerun reads that from its own log line.
 data "http" "report" {
   url                = var.url
   method             = "POST"
@@ -39,7 +39,7 @@ data "http" "report" {
   lifecycle {
     postcondition {
       condition     = self.status_code == 200
-      error_message = "gco runners answered ${self.status_code}: ${self.response_body}. The stack's resources stay; apply the stack again to report again."
+      error_message = "freerun answered ${self.status_code}: ${self.response_body}. The stack's resources stay; apply the stack again to report again."
     }
   }
 }

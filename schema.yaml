@@ -1,22 +1,22 @@
-title: "Connect gco runners"
-description: "Lets gco runners start Arm runner hosts in one compartment of this account, for one GitHub account."
+title: "Connect freerun"
+description: "Lets freerun start Arm runner hosts in one compartment of this account, for one GitHub account."
 schemaVersion: 1.1.0
 version: "2.0.0" # x-release-please-version
 locale: "en"
 
 variableGroups:
-  - title: "gco runners"
+  - title: "freerun"
     variables:
       - github_account
       - budget_alert_email
-  - title: "Set by gco runners"
+  - title: "Set by freerun"
     visible: false
     variables:
-      - gco_runners_tenant_id
+      - freerun_tenant_id
       - tenant_name
       - public_key_pem
-      - gco_runners_api_url
-      - gco_runners_stack_token
+      - freerun_api_url
+      - freerun_stack_token
       - restrict_to_cloudflare
       - cloudflare_cidrs
       - budget_amount
@@ -29,16 +29,16 @@ variables:
   github_account:
     type: string
     title: "GitHub account"
-    description: "gco runners will run this account's jobs on hosts in this Oracle account."
+    description: "freerun will run this account's jobs on hosts in this Oracle account."
     required: true
   budget_alert_email:
     type: string
     title: "Budget alert email"
-    description: "Optional. Oracle emails this address when charges in gco runners' compartment pass the budget. Leave empty for no budget."
+    description: "Optional. Oracle emails this address when charges in freerun's compartment pass the budget. Leave empty for no budget."
     required: false
-  # The token gco runners checks on each report. Hidden from the form; the stack marks it sensitive, so plans and job
+  # The token freerun checks on each report. Hidden from the form; the stack marks it sensitive, so plans and job
   # logs do not print it.
-  gco_runners_stack_token:
+  freerun_stack_token:
     type: string
     visible: false
     required: true
