@@ -86,6 +86,7 @@ jobs:
           TF_BIN: terraform
         run: |
           pnpm check:guards
+          pnpm check:plan-refs
           pnpm fmt:check
           pnpm validate
           pnpm lint:tf

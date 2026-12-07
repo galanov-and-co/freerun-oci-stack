@@ -95,8 +95,8 @@ resource "oci_identity_user_group_membership" "robot" {
   depends_on = [oci_identity_user.robot]
 }
 
-# The robot's calls are accepted only from Cloudflare's published ranges, where gco runners calls from, so a leaked key
-# is of no use elsewhere.
+# The robot's calls are accepted only from Cloudflare's published ranges, where gco runners calls from. Any Cloudflare
+# address passes, so this narrows where a leaked key works; the key stays the secret.
 resource "oci_identity_network_source" "cloudflare" {
   count              = var.restrict_to_cloudflare ? 1 : 0
   provider           = oci.home
@@ -130,8 +130,8 @@ resource "oci_identity_policy" "robot" {
   depends_on     = [oci_identity_user.robot, oci_identity_network_source.cloudflare]
 }
 
-# Quotas our credential cannot change, so a bug or a leaked key can never start a billed shape: every shape but A1 at
-# zero, A1 at 16 OCPU / 96 GB in each availability domain. The quota covers only this compartment.
+# Quotas our credential cannot change, so a bug or a leaked key can start no shape but A1: every other shape at zero,
+# A1 at 16 OCPU / 96 GB in each availability domain. The quota covers only this compartment.
 locals {
   ad_count = length(data.oci_identity_availability_domains.home.availability_domains)
 }

@@ -10,9 +10,9 @@
 // destroy leaves the test tenant's compartment in place, empty, for the next run to adopt.
 //
 // Not run here: the robot's own call (the network source refuses it from this machine, so the launch is made with
-// the operator's login, which the compartment's quota refuses for every principal); a refusal to apply outside the
-// home region (not built: the stack builds in the home region from any region, and the tenancy has one subscribed
-// region). Both are printed as not run.
+// the operator's login, which the compartment's quota refuses for every principal); an apply from a region other than
+// the home region, which the provider pin should still build in the home region (the tenancy has one subscribed
+// region, so there is no other region to apply from). Both are printed as not run.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
@@ -189,7 +189,7 @@ before(async () => {
   const left = await leftovers(tenancy);
   assert.deepEqual(left, [], `${TENANT} objects remain with no stack`);
   console.log(`not run: the robot's own call (the network source refuses this machine)`);
-  console.log(`not run: the refusal to apply outside the home region (not built; ${regions.length} subscribed region(s))`);
+  console.log(`not run: an apply from outside the home region (${regions.length} subscribed region(s))`);
 });
 
 test('the shipped stack applies, refuses a non-A1 host, reports on each apply and on no destroy', { timeout: RUN_BOUND_MS }, async () => {
