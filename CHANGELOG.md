@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/galanov-and-co/freerun-oci-stack/compare/v3.0.0...v3.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* wait 300 s for freerun's answer to the report ([#16](https://github.com/galanov-and-co/freerun-oci-stack/issues/16)) ([87266b3](https://github.com/galanov-and-co/freerun-oci-stack/commit/87266b3cb10946c1779f77867ab95208738e7ea1))
+
 ## [3.0.0](https://github.com/galanov-and-co/freerun-oci-stack/compare/v2.0.0...v3.0.0) (2026-12-07)
 
 

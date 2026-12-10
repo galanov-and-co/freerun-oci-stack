@@ -1,7 +1,7 @@
 title: "Connect freerun"
 description: "Lets freerun start Arm runner hosts in one compartment of this account, for one GitHub account."
 schemaVersion: 1.1.0
-version: "3.0.0" # x-release-please-version
+version: "3.0.1" # x-release-please-version
 locale: "en"
 
 variableGroups:
