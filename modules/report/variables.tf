@@ -16,6 +16,6 @@ variable "body" {
 
 variable "timeout_ms" {
   type        = number
-  default     = 120000
-  description = "How long the call waits for an answer. freerun's own verify call is bounded at 60 s."
+  default     = 300000
+  description = "How long the call waits for an answer, ms. freerun retries its own verify call for up to 240 s while OCI spreads the stack's new API key, so this waits past that bound."
 }
