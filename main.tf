@@ -28,6 +28,11 @@ data "oci_identity_region_subscriptions" "all" {
 locals {
   home_region = one([for r in data.oci_identity_region_subscriptions.all.region_subscriptions : r.region_name if r.is_home_region])
   name        = var.tenant_name
+  # The key with its line breaks restored: a web form can drop them.
+  public_key_body = replace(replace(var.public_key_pem, "/-----[A-Z ]+-----/", ""), "/\\s+/", "")
+  public_key_pem = join("\n", concat(
+    ["-----BEGIN PUBLIC KEY-----"], regexall(".{1,64}", local.public_key_body), ["-----END PUBLIC KEY-----", ""],
+  ))
 }
 
 # Every resource below goes through this provider, pinned to the home region: IAM can be created only there, and
@@ -75,7 +80,7 @@ resource "oci_identity_user_capabilities_management" "robot" {
 resource "oci_identity_api_key" "robot" {
   provider   = oci.home
   user_id    = oci_identity_user.robot.id
-  key_value  = var.public_key_pem
+  key_value  = local.public_key_pem
   depends_on = [oci_identity_user.robot]
 }
 

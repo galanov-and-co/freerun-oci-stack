@@ -14,11 +14,9 @@ link opens Oracle Resource Manager with this stack and freerun's settings filled
 | GitHub account | The GitHub account freerun will run jobs for. freerun fills it in; check it is yours. |
 | Budget alert email | Optional. Oracle emails this address when charges in freerun's compartment pass the budget. Leave it empty for no budget. |
 
-freerun sets the rest and the form does not show them:
-- the tenant ID and name;
-- freerun's public key;
-- the API URL and a stack token that freerun checks on each report;
-- the network restriction.
+The form also shows five values under "Filled in by freerun": your freerun account ID, the compartment's name,
+freerun's public key, freerun's address and a setup token that freerun checks on each report. Leave them as they are.
+If any of them is empty, open the link on freerun's setup page again instead of creating the stack.
 
 ## What it creates
 
