@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.2](https://github.com/galanov-and-co/freerun-oci-stack/compare/v3.0.1...v3.0.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* show the values the deploy link sets in Oracle's form ([#18](https://github.com/galanov-and-co/freerun-oci-stack/issues/18)) ([607cfe4](https://github.com/galanov-and-co/freerun-oci-stack/commit/607cfe4545dc7513fb64d09890c19083fcd509aa))
+
 ## [3.0.1](https://github.com/galanov-and-co/freerun-oci-stack/compare/v3.0.0...v3.0.1) (2026-12-10)
 
 
