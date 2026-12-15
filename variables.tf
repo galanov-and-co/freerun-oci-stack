@@ -47,7 +47,7 @@ variable "freerun_api_url" {
 variable "freerun_stack_token" {
   type        = string
   sensitive   = true
-  description = "The tenant's stack token, which freerun checks on each report. Not shown in the form."
+  description = "The tenant's stack token, which freerun checks on each report."
 }
 
 # Filled in by the admin.
