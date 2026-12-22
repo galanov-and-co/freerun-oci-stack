@@ -31,7 +31,7 @@ runs:
     - name: Set up Node.js
       uses: actions/setup-node@v7
       with:
-        node-version: 26.13.1
+        node-version: 26.15.0
 
     - name: Install the locked devDependencies
       shell: bash
