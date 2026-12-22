@@ -47,11 +47,20 @@ can **Apply** again to send the report again.
 
 ## Removing it
 
-In Resource Manager, open the stack and run **Destroy**, then delete the stack. The destroy removes everything the
-stack made except the compartment. Oracle keeps a compartment unless deletion is enabled. It is left in place, empty,
-and you can delete it from the Identity console. Applying the stack again later reuses it.
+Uninstall the freerun App on GitHub first. While the robot user exists, freerun can stop and remove its hosts; once
+the stack is destroyed it can't, and hosts left behind keep running and cost money.
 
-freerun can no longer reach your account once the robot user is gone.
+1. **Uninstall the App** in your GitHub account's or organization's settings, under GitHub Apps. freerun then stops
+   your hosts and removes them.
+2. **Wait until every instance in the compartment shows Terminated**, about 6 minutes. If one still does not after
+   10 minutes, terminate it yourself and delete its boot volume.
+3. **Destroy the stack.** In Resource Manager, open the stack and run **Destroy**, then delete the stack. That removes
+   freerun's access and everything the stack made except the compartment.
+
+Oracle keeps a compartment unless deletion is enabled. It is left in place, empty, and costs nothing; you can delete it
+from the Identity console. Applying the stack again later reuses it.
+
+The same steps are on [freerun's site](https://freerun.dev/en/docs/leaving/).
 
 ## Releases
 
