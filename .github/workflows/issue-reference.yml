@@ -1,5 +1,6 @@
 # Issue Reference (portfolio/rules/work-tracking.md §6): the pull request names its issue. A caller of gco-devkit's
-# `gco-issue-reference.yml`, which checks nothing out, so a pull request cannot change the check that judges it.
+# `gco-issue-reference.yml`, which checks nothing out, so a pull request cannot supply the script that judges it. An edit
+# to this file is left to review.
 # The job id is half of the required check's name, `issue-reference / Issue Reference`: renaming it un-requires the check.
 name: Issue Reference
 
