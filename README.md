@@ -47,6 +47,9 @@ can **Apply** again to send the report again.
 
 ## Removing it
 
+Before you start, change `runs-on` in your workflows back to the label you had:
+[freerun's site](https://freerun.dev/en/docs/leaving/) shows how.
+
 Uninstall the freerun App on GitHub first. While the robot user exists, freerun can stop and remove its hosts; once
 the stack is destroyed it can't, and hosts left behind keep running and cost money.
 
@@ -59,8 +62,6 @@ the stack is destroyed it can't, and hosts left behind keep running and cost mon
 
 Oracle keeps a compartment unless deletion is enabled. It is left in place, empty, and costs nothing; you can delete it
 from the Identity console. Applying the stack again later reuses it.
-
-The same steps are on [freerun's site](https://freerun.dev/en/docs/leaving/).
 
 ## Releases
 
