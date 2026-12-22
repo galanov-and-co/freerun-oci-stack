@@ -1,6 +1,6 @@
 # Security Scan (portfolio/rules/devops/security-scanning.md §2; licenses.md §2): `pnpm scan:osv`, gco-devkit's
-# script, over `pnpm-lock.yaml`. Repository-local for the reason secret-scan.yml gives; with no override in
-# osv-scanner.toml, gco-devkit's ledger-firing check has nothing to check.
+# script, over `pnpm-lock.yaml`. Repository-local like the other scans: what gco-devkit's `gco-osv-scan.yml` adds is
+# its ledger-firing check, and with no override in osv-scanner.toml that has nothing to check.
 name: Security Scan
 
 on:

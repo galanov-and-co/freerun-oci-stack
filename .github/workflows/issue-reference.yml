@@ -1,7 +1,7 @@
-# Issue Reference (portfolio/rules/work-tracking.md §6): the pull request names its issue. The check is gco-devkit's
-# `pr-issue-reference` action, copied byte-identical into .github/actions/, for the reason secret-scan.yml gives.
-# Unlike the devkit original, it runs from the pull request's own checkout, so a pull request can change the check
-# that judges it: the action's own claim that the judged pull request cannot supply it does not hold here.
+# Issue Reference (portfolio/rules/work-tracking.md §6): the pull request names its issue. A caller of gco-devkit's
+# `gco-issue-reference.yml`, which checks nothing out, so a pull request cannot supply the script that judges it. An edit
+# to this file is left to review.
+# The job id is half of the required check's name, `issue-reference / Issue Reference`: renaming it un-requires the check.
 name: Issue Reference
 
 on:
@@ -14,13 +14,4 @@ permissions:
 
 jobs:
   issue-reference:
-    name: Issue Reference
-    # runner-class: hosted. A public repository: a pull request from a fork must never reach the self-hosted fleet.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Assert the pull request names an issue
-        uses: ./.github/actions/pr-issue-reference
+    uses: galanov-and-co/gco-devkit/.github/workflows/gco-issue-reference.yml@v1
